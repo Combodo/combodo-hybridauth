@@ -13,6 +13,8 @@ namespace Combodo\iTop\HybridAuth\Test;
 use Combodo\iTop\HybridAuth\Config;
 use Combodo\iTop\HybridAuth\HybridProvisioningAuthException;
 use Combodo\iTop\HybridAuth\Service\ProvisioningService;
+use DBObjectSearch;
+use DBObjectSet;
 use Hybridauth\User\Profile;
 use LoginWebPage;
 use Person;
@@ -105,6 +107,66 @@ class ProvisioningServiceTest extends AbstractTestHybridauth
 		$oFoundUser = LoginWebPage::FindUser($sLogin);
 		self::assertNotNull($oFoundUser);
 		$this->assertEquals($oFoundUser->GetKey(), $oReturnedCreatedUser->GetKey(), "User creation OK");
+	}
+
+	public function testDoProvisioningRefreshWithLoginDifferentFromEmailReusesSamePersonAndKeepsUserLink()
+	{
+		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'synchronize_contact', true);
+		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'synchronize_user', true);
+		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'refresh_existing_contact', true);
+		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'refresh_existing_user', true);
+		Config::$oConfig->SetDefaultLanguage('EN US');
+
+		$sDefaultOrgName = $this->sUniqId;
+		$this->CreateOrganization($sDefaultOrgName);
+		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'default_organization', $sDefaultOrgName);
+		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'default_profiles', ['Portal user']);
+
+		$sEmail = $this->sUniqId.'@test.fr';
+		$sLogin = 'LOGIN-'.$this->sUniqId;
+		self::assertNull(LoginWebPage::FindPerson($sEmail));
+		self::assertNull(LoginWebPage::FindUser($sLogin));
+
+		$oFirstUserProfile = new Profile();
+		$oFirstUserProfile->email = $sEmail;
+		$oFirstUserProfile->firstName = 'firstNameA';
+		$oFirstUserProfile->lastName = 'lastNameA';
+		[$oFirstPerson, $oFirstUser] = ProvisioningService::GetInstance()->DoProvisioning($this->sLoginMode, $sLogin, $oFirstUserProfile);
+		self::assertNotNull($oFirstPerson);
+		self::assertEquals($oFirstPerson->GetKey(), $oFirstUser->Get('contactid'));
+
+		$oSecondUserProfile = new Profile();
+		$oSecondUserProfile->email = $sEmail;
+		$oSecondUserProfile->firstName = 'firstNameB';
+		$oSecondUserProfile->lastName = 'lastNameB';
+		[$oSecondPerson, $oSecondUser] = ProvisioningService::GetInstance()->DoProvisioning($this->sLoginMode, $sLogin, $oSecondUserProfile);
+
+		self::assertEquals($oFirstPerson->GetKey(), $oSecondPerson->GetKey(), 'Refresh should reuse the existing Person');
+		self::assertEquals($oFirstUser->GetKey(), $oSecondUser->GetKey(), 'Refresh should reuse the existing UserExternal');
+
+		self::assertEquals(1, $this->CountObjects('Person', 'email', $sEmail), 'No duplicate Person should be created');
+		self::assertEquals(1, $this->CountObjects('UserExternal', 'login', $sLogin), 'No duplicate UserExternal should be created');
+		self::assertEquals(0, $this->CountObjects('UserExternal', 'login', $sEmail), 'No UserExternal should be created with the email as login');
+
+		/** @var \Person $oFoundPerson */
+		$oFoundPerson = LoginWebPage::FindPerson($sEmail);
+		self::assertEquals($oFirstPerson->GetKey(), $oFoundPerson->GetKey());
+		self::assertEquals('firstNameB', $oFoundPerson->Get('first_name'));
+		self::assertEquals('lastNameB', $oFoundPerson->Get('name'));
+
+		/** @var \UserExternal $oFoundUser */
+		$oFoundUser = LoginWebPage::FindUser($sLogin);
+		self::assertEquals($oFirstUser->GetKey(), $oFoundUser->GetKey());
+		self::assertEquals($sLogin, $oFoundUser->Get('login'));
+		self::assertEquals($oFirstPerson->GetKey(), $oFoundUser->Get('contactid'), 'UserExternal should remain linked to the same Person');
+	}
+
+	private function CountObjects(string $sClass, string $sAttCode, string $sValue): int
+	{
+		$oSearch = DBObjectSearch::FromOQL("SELECT $sClass WHERE $sAttCode = :value", ['value' => $sValue]);
+		$oSearch->AllowAllData();
+
+		return (new DBObjectSet($oSearch))->Count();
 	}
 
 	//nominal usecase
