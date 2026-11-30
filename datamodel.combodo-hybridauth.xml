@@ -54,7 +54,7 @@
           <type>Custom</type>
           <code><![CDATA[	public function FindPerson(string $sLoginMode, string $sAuthUser, Hybridauth\User\Profile $oUserProfile) : ?\Person
           {
-		return \LoginWebPage::FindPerson($sAuthUser);
+		return \LoginWebPage::FindPerson($oUserProfile->email);
 	}]]></code>
         </method>
         <method id="FindUserExternal">
