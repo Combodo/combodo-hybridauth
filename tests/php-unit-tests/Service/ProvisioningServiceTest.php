@@ -159,6 +159,11 @@ class ProvisioningServiceTest extends AbstractTestHybridauth
 		self::assertEquals($oFirstUser->GetKey(), $oFoundUser->GetKey());
 		self::assertEquals($sLogin, $oFoundUser->Get('login'));
 		self::assertEquals($oFirstPerson->GetKey(), $oFoundUser->Get('contactid'), 'UserExternal should remain linked to the same Person');
+
+		$oFirstPerson->DBDelete();
+		$oFirstUser->DBDelete();
+		$oSecondPerson->DBDelete();
+		$oSecondUser->DBDelete();
 	}
 
 	private function CountObjects(string $sClass, string $sAttCode, string $sValue): int
