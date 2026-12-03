@@ -33,7 +33,7 @@ class PersonProvisioningServiceTest extends AbstractTestHybridauth
 
 	public function testDoPersonProvisioning_PersonAlreadyExistsAndUsed()
 	{
-		$sEmail = $this->sUniqId."@test.fr";
+		$sEmail = $this->sUniqId.'@test.fr';
 		$oPerson = $this->CreatePersonByEmail($sEmail);
 
 		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'synchronize_contact', true);
@@ -44,12 +44,25 @@ class PersonProvisioningServiceTest extends AbstractTestHybridauth
 		$this->assertEquals($oPerson->GetKey(), $oFoundPerson->GetKey(), "Person already created; should return existing one in DB");
 	}
 
-	public function testDoPersonProvisioning_PersonDoesNotExistAndIsNotCreated()
+	public function PersonEmailProvider()
 	{
-		$sEmail = $this->sUniqId.'@test.fr';
+		return [
+			'empty email' => [''],
+			'null email' => [null],
+		];
+	}
+
+	/**
+	 * @dataProvider PersonEmailProvider
+	 */
+	public function testDoPersonProvisioning_PersonDoesNotExistAndIsNotCreated(?string $sEmail)
+	{
+		$oUserProfile = new Profile();
+		$oUserProfile->email = $sEmail;
+		$sAuthUser = $this->sUniqId;
 
 		$this->assertNull(
-			ProvisioningService::GetInstance()->DoPersonProvisioning($this->sLoginMode, $sEmail, new Profile()),
+			ProvisioningService::GetInstance()->DoPersonProvisioning($this->sLoginMode, $sAuthUser, $oUserProfile),
 			'Person not created during provisioning.'
 		);
 	}

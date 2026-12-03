@@ -69,9 +69,7 @@ class ProvisioningService
 	{
 		$oHybridAuthProvisioning = new HybridAuthProvisioning();
 		$sEmail = $oHybridAuthProvisioning->GetEmail($sLoginMode, $oUserProfile);
-		if (utils::IsNullOrEmptyString($oUserProfile->firstName) &&
-			utils::IsNullOrEmptyString($oUserProfile->lastName) &&
-			utils::IsNullOrEmptyString($sEmail)) {
+		if (utils::IsNullOrEmptyString($sEmail)) {
 			return null;
 		}
 		$bSynchronizeContact = Config::IsOptionEnabled($sLoginMode, 'synchronize_contact');
@@ -100,13 +98,22 @@ class ProvisioningService
 			$oPerson = MetaModel::NewObject('Person');
 		}
 
-		// Create the person
-		if ($bRefresh) {
-			$sFirstName = $oUserProfile->firstName ?? $oPerson->Get('first_name');
-			$sLastName = $oUserProfile->lastName ?? $oPerson->Get('name');
-		} else {
-			$sFirstName = $oUserProfile->firstName ?? $sAuthUser;
-			$sLastName = $oUserProfile->lastName ?? $sAuthUser;
+		$sFirstName = $oUserProfile->firstName;
+		if (utils::IsNullOrEmptyString($sFirstName)) {
+			if ($bRefresh) {
+				$sFirstName = $oPerson->Get('first_name');
+			} else {
+				$sFirstName = $sAuthUser;
+			}
+		}
+
+		$sLastName = $oUserProfile->lastName;
+		if (utils::IsNullOrEmptyString($sLastName)) {
+			if ($bRefresh) {
+				$sLastName = $oPerson->Get('name');
+			} else {
+				$sLastName = $sAuthUser;
+			}
 		}
 
 		$serviceProviderProfileKey = Config::GetIdpSearchKey($sLoginMode, 'org_idp_key', 'organization');
