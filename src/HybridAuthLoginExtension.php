@@ -371,14 +371,15 @@ class HybridAuthLoginExtension extends AbstractLoginFSMExtension implements iLog
 
 	private function DoUserProvisioning(string $sLoginMode)
 	{
-		if (!Config::IsOptionEnabled($sLoginMode, 'synchronize_user')) {
-			return; // No automatic User provisioning
-		}
-
 		$sAuthUser = Session::Get('auth_user');
-		$bRefreshRequired = Config::IsOptionEnabled($sLoginMode, 'refresh_existing_user') || Config::IsOptionEnabled($sLoginMode, 'refresh_existing_contact');
-		if (!$bRefreshRequired && LoginWebPage::FindUser($sAuthUser, false)) {
-			return; // User already present
+
+		if (LoginWebPage::FindUser($sAuthUser, false)) {
+			$bRefreshRequired = Config::IsOptionEnabled($sLoginMode, 'refresh_existing_user') || Config::IsOptionEnabled($sLoginMode, 'refresh_existing_contact');
+			if (!$bRefreshRequired) {
+				return; // User already present
+			}
+		} elseif (!Config::IsOptionEnabled($sLoginMode, 'synchronize_user')) {
+			return; // No automatic User provisioning
 		}
 
 		$oAuthAdapter = HybridAuthLoginExtension::ConnectHybridAuth();
@@ -392,6 +393,8 @@ class HybridAuthLoginExtension extends AbstractLoginFSMExtension implements iLog
 		);
 
 		if ($oUserProfile == null) {
+			//Preventive to dumb case : it makes no sense, no provider returns null but it could...
+			IssueLog::Warning("OAuth2 provider returned no profile", aContext: [ Session::Get('login_mode', '')]);
 			return; // No data available for this user
 		}
 
@@ -399,7 +402,7 @@ class HybridAuthLoginExtension extends AbstractLoginFSMExtension implements iLog
 		//By default it calls ProvisioningService
 		//if someone wants to extend provisioning it can be done via DM...
 		$oHybridAuthProvisioning = new HybridAuthProvisioning();
-		$oHybridAuthProvisioning->DoProvisioning($sLoginMode, $sAuthUser, $oUserProfile);
+		$oHybridAuthProvisioning->DoProvisioning($sLoginMode, Session::Get('auth_user'), $oUserProfile);
 	}
 
 	public function GetTwigContext()

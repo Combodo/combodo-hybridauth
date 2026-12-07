@@ -21,7 +21,7 @@ use utils;
 
 class ProvisioningService
 {
-	private static ProvisioningService $oInstance;
+	private static ?ProvisioningService $oInstance;
 
 	protected function __construct()
 	{
@@ -242,11 +242,22 @@ class ProvisioningService
 			);
 		}
 
-		$oUser->Set('contactid', $oPerson?->GetKey() ?? 0);
+		$sNewOrgId = null;
+		if ($oPerson) {
+			$oUser->Set('contactid', $oPerson->GetKey());
+			$sNewOrgId = $oPerson->Get('org_id');
+		} else {
+			$iPreviousContactId = $oUser->Get('contactid');
+			if ($iPreviousContactId > 0) {
+				$oUser->Set('contactid', $iPreviousContactId);
+				$sNewOrgId = MetaModel::GetObject('Person', $iPreviousContactId)->Get('org_id');
+			}
+		}
 
 		$aProviderConf = Config::GetProviderConf($sLoginMode);
 		$this->SynchronizeProfiles($sLoginMode, $sAuthUser, $oUser, $oUserProfile, $aProviderConf, $sInfo);
-		$this->SynchronizeAllowedOrgs($sLoginMode, $sAuthUser, $oUser, $oUserProfile, $aProviderConf, $sInfo, $oPerson?->Get('org_id'));
+		$this->SynchronizeAllowedOrgs($sLoginMode, $sAuthUser, $oUser, $oUserProfile, $aProviderConf, $sInfo, $sNewOrgId);
+		$oUser->Set('status', 'enabled');
 
 		//HybridAuthProvisioning class comes from datamodel
 		//By default CompleteUserProvisioningBeforeDbWrite is doing nothing
@@ -283,11 +294,11 @@ class ProvisioningService
 			$aRequestedProfileNames = Config::GetSynchroProfiles($sLoginMode);
 		}
 
-		$exceptionToRaise = null;
+		$oException = null;
 		if (count($aRequestedProfileNames) == 0) {
-			$exceptionToRaise = new HybridProvisioningAuthException("No sp group/profile matching found and no valid URP_Profile to attach to user");
+			$oException = new HybridProvisioningAuthException("No sp group/profile matching found and no valid URP_Profile to attach to user");
 			if ($oUser->IsNew()) {
-				throw $exceptionToRaise;
+				throw $oException;
 			}
 
 			//fallback to default profiles: user looses his previous profiles
@@ -316,7 +327,7 @@ class ProvisioningService
 		if (count($aIdsToAttach) == 0) {
 			\IssueLog::Error("no valid URP_Profile to attach to user", HybridAuthLoginExtension::LOG_CHANNEL, ['login_mode' => $sLoginMode, 'email' => $sAuthUser, 'aRequestedProfileNames' => $aRequestedProfileNames]);
 
-			$exceptionToRaise = new HybridProvisioningAuthException(
+			$oException = new HybridProvisioningAuthException(
 				"no valid URP_Profile to attach to user",
 				0,
 				null,
@@ -324,7 +335,7 @@ class ProvisioningService
 			);
 
 			if ($oUser->IsNew()) {
-				throw $exceptionToRaise;
+				throw $oException;
 			}
 
 			//fallback to default profiles: user looses his previous profiles
@@ -335,7 +346,9 @@ class ProvisioningService
 			}
 
 			if (count($aIdsToAttach) == 0) {
-				throw $exceptionToRaise;
+				$oUser->Set('status', 'disabled');
+				$oUser->DBWrite();
+				throw $oException;
 			}
 		}
 
@@ -347,12 +360,11 @@ class ProvisioningService
 		}
 
 		$oUser->Set('profile_list', $oProfilesSet);
-
-		if (! is_null($exceptionToRaise)) {
-			if ($oUser->IsModified()) {
-				$oUser->DBWrite();
-			}
-			throw $exceptionToRaise;
+		if ($oException) {
+			//update user and force SSO failure
+			$oUser->Set('status', 'disabled');
+			$oUser->DBWrite();
+			throw $oException;
 		}
 	}
 

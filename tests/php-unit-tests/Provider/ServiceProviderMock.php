@@ -20,8 +20,13 @@ class ServiceProviderMock extends OAuth2
 
 	public function authenticate()
 	{
+		$aData = $this->GetData();
+		$sExceptionMessage = $aData["authenticate_exception"] ?? null;
+		if (! is_null($sExceptionMessage)) {
+			throw new \Exception($sExceptionMessage);
+		}
+
 		if (!Session::IsSet('auth_user')) {
-			$aData = $this->GetData();
 			IssueLog::Info("ServiceProvider->authenticate data to pass to OpenID:", null, $aData);
 
 			$sLogin = $aData['login'] ?? null;
