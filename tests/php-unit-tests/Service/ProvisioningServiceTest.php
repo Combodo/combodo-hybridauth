@@ -449,11 +449,14 @@ class ProvisioningServiceTest extends AbstractTestHybridauth
 			ProvisioningService::GetInstance()->DoProvisioning($this->sLoginMode, $sEmail, $oProfileWithEmptyProfileGroups);
 			$this->fail("SSO should have failed with HybridProvisioningAuthException");
 		} catch (HybridProvisioningAuthException $e) {
+			//var_dump($e->getTraceAsString());
 			$this->assertEquals("No sp group/profile matching found and no valid URP_Profile to attach to user", $e->getMessage());
 
 			/** @var ?\User $oFoundUser */
-			$oFoundUser = LoginWebPage::FindUser($sEmail);
+			$oFoundUser = LoginWebPage::FindUser($sEmail, false);
 			self::assertNotNull($oFoundUser);
+
+			self::assertEquals('disabled', $oFoundUser->Get('status'));
 			$this->assertUserProfiles($oFoundUser, ['Change Approver', 'Configuration Manager'], "When no profile found SSO should raise an exception and user end up with default profiles afterwhile");
 		}
 	}

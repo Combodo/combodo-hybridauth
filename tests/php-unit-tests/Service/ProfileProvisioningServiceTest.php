@@ -41,7 +41,7 @@ class ProfileProvisioningServiceTest extends AbstractTestHybridauth
 		$oUser = MetaModel::NewObject(UserExternal::class);
 		$oUser->Set('login', $sEmail);
 
-		$aProviderConf = \Combodo\iTop\HybridAuth\Config::GetProviderConf($this->sLoginMode);
+		$aProviderConf = Config::GetProviderConf($this->sLoginMode);
 		ProvisioningService::GetInstance()->SynchronizeProfiles($this->sLoginMode, $sEmail, $oUser, $oUserProfile, $aProviderConf, "");
 
 		$this->assertTrue($oUser->IsNew());
@@ -76,7 +76,9 @@ class ProfileProvisioningServiceTest extends AbstractTestHybridauth
 
 		$this->expectExceptionMessage("no valid URP_Profile to attach to user");
 		$this->expectException(HybridProvisioningAuthException::class);
-		$this->CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile($oUserProfile);
+		$oUser = $this->CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile($oUserProfile);
+
+		self::assertEquals('disabled', $oUser->Get('status'));
 	}
 
 	public function testSynchronizeProfilesShouldUseDefaultProfilesIfProfileMatchingBadlyConfigured()
@@ -99,7 +101,9 @@ class ProfileProvisioningServiceTest extends AbstractTestHybridauth
 
 		$this->expectExceptionMessage("No sp group/profile matching found and no valid URP_Profile to attach to user");
 		$this->expectException(HybridProvisioningAuthException::class);
-		$this->CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile($oUserProfile);
+		$oUser = $this->CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile($oUserProfile);
+
+		self::assertEquals('disabled', $oUser->Get('status'));
 	}
 
 	public function testSynchronizeProfilesAndSSOShouldFailIfIdpProfileResponseDoesNotMatchAnyConfiguredItopProfiles()
@@ -112,7 +116,9 @@ class ProfileProvisioningServiceTest extends AbstractTestHybridauth
 
 		$this->expectExceptionMessage("No sp group/profile matching found and no valid URP_Profile to attach to user");
 		$this->expectException(HybridProvisioningAuthException::class);
-		$this->CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile($oUserProfile);
+		$oUser = $this->CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile($oUserProfile);
+
+		self::assertEquals('disabled', $oUser->Get('status'));
 	}
 
 	public function testSynchronizeProfilesAndSSOShouldFailIfIdpProfileResponseMatchUnexistingProfilesOnly()
@@ -125,7 +131,9 @@ class ProfileProvisioningServiceTest extends AbstractTestHybridauth
 
 		$this->expectExceptionMessage("no valid URP_Profile to attach to user");
 		$this->expectException(HybridProvisioningAuthException::class);
-		$this->CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile($oUserProfile, null);
+		$oUser = $this->CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile($oUserProfile, null);
+
+		self::assertEquals('disabled', $oUser->Get('status'));
 	}
 
 	public function testSynchronizeProfilesWithPartialMatchingWithExistingItopProfiles()
@@ -146,7 +154,9 @@ class ProfileProvisioningServiceTest extends AbstractTestHybridauth
 		$oUserProfile = new Profile();
 		$this->expectExceptionMessage("no valid URP_Profile to attach to user");
 		$this->expectException(HybridProvisioningAuthException::class);
-		$this->CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile($oUserProfile, null);
+		$oUser = $this->CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile($oUserProfile, null);
+
+		self::assertEquals('disabled', $oUser->Get('status'));
 	}
 
 	public function testSynchronizeProfilesMatchingAndProvisioningOkAtUserCreationWithoutAnyGroupToProfileMatchingTableConfigured()

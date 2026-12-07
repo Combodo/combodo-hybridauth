@@ -21,7 +21,7 @@ use utils;
 
 class ProvisioningService
 {
-	private static ProvisioningService $oInstance;
+	private static ?ProvisioningService $oInstance;
 
 	protected function __construct()
 	{
@@ -254,6 +254,7 @@ class ProvisioningService
 		$oHybridAuthProvisioning = new HybridAuthProvisioning();
 		$oHybridAuthProvisioning->CompleteUserProvisioningBeforeDbWrite($sLoginMode, $sAuthUser, $oPerson, $oUser, $oUserProfile, $sInfo);
 
+		$oUser->Set('status', 'enabled');
 		if ($oUser->IsModified()) {
 			$oUser->DBWrite();
 		}
@@ -283,11 +284,11 @@ class ProvisioningService
 			$aRequestedProfileNames = Config::GetSynchroProfiles($sLoginMode);
 		}
 
-		$exceptionToRaise = null;
+		$oException = null;
 		if (count($aRequestedProfileNames) == 0) {
-			$exceptionToRaise = new HybridProvisioningAuthException("No sp group/profile matching found and no valid URP_Profile to attach to user");
+			$oException = new HybridProvisioningAuthException("No sp group/profile matching found and no valid URP_Profile to attach to user");
 			if ($oUser->IsNew()) {
-				throw $exceptionToRaise;
+				throw $oException;
 			}
 
 			//fallback to default profiles: user looses his previous profiles
@@ -316,7 +317,7 @@ class ProvisioningService
 		if (count($aIdsToAttach) == 0) {
 			\IssueLog::Error("no valid URP_Profile to attach to user", HybridAuthLoginExtension::LOG_CHANNEL, ['login_mode' => $sLoginMode, 'email' => $sAuthUser, 'aRequestedProfileNames' => $aRequestedProfileNames]);
 
-			$exceptionToRaise = new HybridProvisioningAuthException(
+			$oException = new HybridProvisioningAuthException(
 				"no valid URP_Profile to attach to user",
 				0,
 				null,
@@ -324,7 +325,7 @@ class ProvisioningService
 			);
 
 			if ($oUser->IsNew()) {
-				throw $exceptionToRaise;
+				throw $oException;
 			}
 
 			//fallback to default profiles: user looses his previous profiles
@@ -335,7 +336,7 @@ class ProvisioningService
 			}
 
 			if (count($aIdsToAttach) == 0) {
-				throw $exceptionToRaise;
+				throw $oException;
 			}
 		}
 
@@ -347,12 +348,11 @@ class ProvisioningService
 		}
 
 		$oUser->Set('profile_list', $oProfilesSet);
-
-		if (! is_null($exceptionToRaise)) {
-			if ($oUser->IsModified()) {
-				$oUser->DBWrite();
-			}
-			throw $exceptionToRaise;
+		if ($oException) {
+			//update user and force SSO failure
+			$oUser->Set('status', 'disabled');
+			$oUser->DBWrite();
+			throw $oException;
 		}
 	}
 

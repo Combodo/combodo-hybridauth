@@ -69,6 +69,33 @@ class UserProvisioningServiceTest extends AbstractTestHybridauth
 		$this->assertUserProfiles($oFoundUser, ['Configuration Manager']);
 	}
 
+	public function testDoUserProvisioningShouldUpdateUserWithIdPProfilesAndSetUserAsEnabled()
+	{
+		$sEmail = $this->sUniqId."@test.fr";
+		$oPerson = $this->CreatePersonByEmail($sEmail);
+		$oFoundUser = $this->CreateExternalUserWithProfilesAndAllowedOrgs($sEmail, ['Portal user']);
+		$oFoundUser->Set('status', 'disabled');
+		self::assertEquals('FR FR', $oFoundUser->Get('language'));
+
+		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'refresh_existing_user', true);
+		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'default_profiles', ['Configuration Manager']);
+		Config::$oConfig->SetDefaultLanguage('EN US');
+
+		self::assertNotNull(LoginWebPage::FindUser($sEmail));
+		$oUserProfile = new Profile();
+		$oUserProfile->data['groups'] = ["Change Approver"];
+		ProvisioningService::GetInstance()->DoUserProvisioning($this->sLoginMode, $sEmail, $oPerson, $oUserProfile);
+
+		/** @var ?\User $oFoundUser */
+		$oFoundUser = LoginWebPage::FindUser($sEmail);
+		self::assertNotNull($oFoundUser);
+		self::assertEquals($sEmail, $oFoundUser->Get('login'));
+		self::assertEquals($oPerson->GetKey(), $oFoundUser->Get('contactid'));
+		self::assertEquals('FR FR', $oFoundUser->Get('language'));
+		self::assertEquals('enabled', $oFoundUser->Get('status'));
+		$this->assertUserProfiles($oFoundUser, ['Change Approver']);
+	}
+
 	public function testDoUserProvisioningShouldNotRefreshIfFeatureIsDisabled()
 	{
 		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'default_profiles', ['Configuration Manager']);

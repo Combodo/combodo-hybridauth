@@ -67,6 +67,7 @@ class AbstractTestHybridauth extends ItopDataTestCase
 		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'synchronize_user', false);
 		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'synchronize_contact', false);
 		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'refresh_existing_user', false);
+		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'refresh_existing_contact', false);
 
 	}
 
@@ -202,7 +203,7 @@ class AbstractTestHybridauth extends ItopDataTestCase
 		$this->assertEquals($aExpectedProfiles, $aFoundProfileNames, $sMsg);
 	}
 
-	protected function CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile(Profile $oUserProfile, $aExpectedProfile = ['Portal user'])
+	protected function CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile(Profile $oUserProfile, $aExpectedProfile = ['Portal user']): \User
 	{
 		$sEmail = $this->sUniqId."@test.fr";
 		$oUser = $this->CreateExternalUserWithProfilesAndAllowedOrgs($sEmail, ['Service Desk Agent']);
@@ -211,6 +212,7 @@ class AbstractTestHybridauth extends ItopDataTestCase
 		ProvisioningService::GetInstance()->SynchronizeProfiles($this->sLoginMode, $sEmail, $oUser, $oUserProfile, $aProviderConf, "");
 		$oUser->DBWrite();
 		$this->assertUserProfiles($oUser, $aExpectedProfile);
+		return $oUser;
 	}
 
 	protected function CallAllowedOrgSynchronizationAndValidateAfterwhile(Profile $oUserProfile, $aExpectedOrgNames = [], $sPersonOrgId = '-1')
