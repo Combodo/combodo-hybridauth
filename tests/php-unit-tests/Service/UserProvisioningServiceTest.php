@@ -69,10 +69,12 @@ class UserProvisioningServiceTest extends AbstractTestHybridauth
 		$this->assertUserProfiles($oFoundUser, ['Configuration Manager']);
 	}
 
+	//No Person passed could impact both contactid and allowed orgs
 	public function testDoUserProvisioningShouldUpdateUserWithDefaultProfiles_KeepPreviousContactIDWhenNoPersonProvisioning()
 	{
 		$sEmail = $this->sUniqId."@test.fr";
 		$oPerson = $this->CreatePersonByEmail($sEmail);
+		$sOrgName = $oPerson->Get('org_id->name');
 		$oFoundUser = $this->CreateExternalUserWithProfilesAndAllowedOrgs($sEmail, ['Portal user']);
 		$oFoundUser->Set('contactid', $oPerson->GetKey());
 		$oFoundUser->DBWrite();
@@ -80,15 +82,25 @@ class UserProvisioningServiceTest extends AbstractTestHybridauth
 		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'refresh_existing_user', true);
 		Config::$oConfig->SetModuleSetting('combodo-hybridauth', 'default_profiles', ['Configuration Manager']);
 
-		self::assertNotNull(LoginWebPage::FindUser($sEmail));
-		ProvisioningService::GetInstance()->DoUserProvisioning($this->sLoginMode, $sEmail, null, new Profile());
+		$sOrgName1 = $this->CreateOrgAndGetName();
+		$sOrgName2 = $this->CreateOrgAndGetName();
 
-		/** @var ?\User $oFoundUser */
+		$oUserProfile = new Profile();
+		$oUserProfile->data['allowed_orgs'] = [$sOrgName1, $sOrgName2];
+
+		/** @var ?\UserExternal $oUser */
+		$oUser = LoginWebPage::FindUser($sEmail);
+		self::assertNotNull($oUser);
+		$this->assertAllowedOrg($oFoundUser, []);
+		ProvisioningService::GetInstance()->DoUserProvisioning($this->sLoginMode, $sEmail, null, $oUserProfile);
+
+		/** @var ?\UserExternal $oFoundUser */
 		$oFoundUser = LoginWebPage::FindUser($sEmail);
 		self::assertNotNull($oFoundUser);
 		self::assertEquals($sEmail, $oFoundUser->Get('login'));
 		$this->assertUserProfiles($oFoundUser, ['Configuration Manager']);
 		self::assertEquals($oPerson->GetKey(), $oFoundUser->Get('contactid'));
+		$this->assertAllowedOrg($oFoundUser, [$sOrgName, $sOrgName1, $sOrgName2]);
 	}
 
 	public function testDoUserProvisioningShouldUpdateUserWithIdPProfilesAndSetUserAsEnabled()

@@ -242,12 +242,21 @@ class ProvisioningService
 			);
 		}
 
-		$iPreviousContactId = $oUser->Get('contactid');
-		$oUser->Set('contactid', $oPerson?->GetKey() ?? $iPreviousContactId);
+		$iNewOrgId = 0;
+		if ($oPerson){
+			$oUser->Set('contactid', $oPerson->GetKey());
+			$iNewOrgId = $oPerson->Get('org_id');
+		} else {
+			$iPreviousContactId = $oUser->Get('contactid');
+			if ($iPreviousContactId > 0){
+				$oUser->Set('contactid', $iPreviousContactId);
+				$iNewOrgId = MetaModel::GetObject('Person', $iPreviousContactId)->Get('org_id');
+			}
+		}
 
 		$aProviderConf = Config::GetProviderConf($sLoginMode);
 		$this->SynchronizeProfiles($sLoginMode, $sAuthUser, $oUser, $oUserProfile, $aProviderConf, $sInfo);
-		$this->SynchronizeAllowedOrgs($sLoginMode, $sAuthUser, $oUser, $oUserProfile, $aProviderConf, $sInfo, $oPerson?->Get('org_id'));
+		$this->SynchronizeAllowedOrgs($sLoginMode, $sAuthUser, $oUser, $oUserProfile, $aProviderConf, $sInfo, $iNewOrgId);
 		$oUser->Set('status', 'enabled');
 
 		//HybridAuthProvisioning class comes from datamodel
