@@ -76,9 +76,14 @@ class ProfileProvisioningServiceTest extends AbstractTestHybridauth
 
 		$this->expectExceptionMessage("no valid URP_Profile to attach to user");
 		$this->expectException(HybridProvisioningAuthException::class);
-		$oUser = $this->CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile($oUserProfile);
-
-		self::assertEquals('disabled', $oUser->Get('status'));
+		try {
+			$this->CallProfileSynchronizationAndValidateProfilesAttachedAfterwhile($oUserProfile);
+		} catch (HybridProvisioningAuthException $e) {
+			$oUser = \LoginWebPage::FindUser($this->sUniqId."@test.fr", false);
+			self::assertNotNull($oUser);
+			self::assertEquals('disabled', $oUser->Get('status'));
+			throw $e;
+		}
 	}
 
 	public function testSynchronizeProfilesShouldUseDefaultProfilesIfProfileMatchingBadlyConfigured()

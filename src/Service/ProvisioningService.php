@@ -242,11 +242,13 @@ class ProvisioningService
 			);
 		}
 
-		$oUser->Set('contactid', $oPerson?->GetKey() ?? 0);
+		$iPreviousContactId = $oUser->Get('contactid');
+		$oUser->Set('contactid', $oPerson?->GetKey() ?? $iPreviousContactId);
 
 		$aProviderConf = Config::GetProviderConf($sLoginMode);
 		$this->SynchronizeProfiles($sLoginMode, $sAuthUser, $oUser, $oUserProfile, $aProviderConf, $sInfo);
 		$this->SynchronizeAllowedOrgs($sLoginMode, $sAuthUser, $oUser, $oUserProfile, $aProviderConf, $sInfo, $oPerson?->Get('org_id'));
+		$oUser->Set('status', 'enabled');
 
 		//HybridAuthProvisioning class comes from datamodel
 		//By default CompleteUserProvisioningBeforeDbWrite is doing nothing
@@ -254,7 +256,6 @@ class ProvisioningService
 		$oHybridAuthProvisioning = new HybridAuthProvisioning();
 		$oHybridAuthProvisioning->CompleteUserProvisioningBeforeDbWrite($sLoginMode, $sAuthUser, $oPerson, $oUser, $oUserProfile, $sInfo);
 
-		$oUser->Set('status', 'enabled');
 		if ($oUser->IsModified()) {
 			$oUser->DBWrite();
 		}
@@ -336,6 +337,8 @@ class ProvisioningService
 			}
 
 			if (count($aIdsToAttach) == 0) {
+				$oUser->Set('status', 'disabled');
+				$oUser->DBWrite();
 				throw $oException;
 			}
 		}
