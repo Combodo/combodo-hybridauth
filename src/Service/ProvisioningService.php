@@ -69,14 +69,18 @@ class ProvisioningService
 	{
 		$oHybridAuthProvisioning = new HybridAuthProvisioning();
 		$sEmail = $oHybridAuthProvisioning->GetEmail($sLoginMode, $oUserProfile);
-		if (utils::IsNullOrEmptyString($sEmail)) {
-			return null;
-		}
 		$bSynchronizeContact = Config::IsOptionEnabled($sLoginMode, 'synchronize_contact');
 		$bRefreshContact = Config::IsOptionEnabled($sLoginMode, 'refresh_existing_contact');
+
 		if (!$bRefreshContact && !$bSynchronizeContact) {
 			return null;
 		}
+
+		if (utils::IsNullOrEmptyString($sEmail)) {
+			IssueLog::Info("Cannot create/update Contact without any email from IdP", HybridAuthLoginExtension::LOG_CHANNEL, ['auth_user' => $sAuthUser]);
+			return null;
+		}
+
 		//HybridAuthProvisioning class comes from datamodel
 		//By default Person is found based on email search (\LoginWebPage::FindPerson)
 		//For tricky reconciliations please extend datamodel
