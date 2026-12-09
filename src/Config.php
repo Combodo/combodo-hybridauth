@@ -269,7 +269,7 @@ class Config
 		return 'Portal User';
 	}
 
-	public static function GetDefaultOrg(string $sLoginMode)
+	public static function GetDefaultOrg(string $sLoginMode): string
 	{
 		$aCurrentProviderConf = self::GetProviderConf($sLoginMode);
 		if (null !== $aCurrentProviderConf) {
@@ -279,7 +279,7 @@ class Config
 			}
 		}
 
-		return static::Get('default_organization');
+		return static::Get('default_organization', '');
 	}
 
 	public static function GetDefaultAllowedOrgs(string $sLoginMode): array
