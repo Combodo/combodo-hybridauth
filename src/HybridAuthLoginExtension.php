@@ -283,7 +283,7 @@ class HybridAuthLoginExtension extends AbstractLoginFSMExtension implements iLog
 			return LoginWebPage::LOGIN_FSM_ERROR;
 		}
 
-		return LoginWebPage::LOGIN_FSM_ERROR;
+		return LoginWebPage::LOGIN_FSM_CONTINUE;
 	}
 
 	protected function OnCredentialsOK(&$iErrorCode)
