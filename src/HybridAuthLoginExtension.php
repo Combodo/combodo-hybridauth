@@ -288,7 +288,7 @@ class HybridAuthLoginExtension extends AbstractLoginFSMExtension implements iLog
 			return LoginWebPage::LOGIN_FSM_ERROR;
 		}
 
-		return LoginWebPage::LOGIN_FSM_ERROR;
+		return LoginWebPage::LOGIN_FSM_CONTINUE;
 	}
 
 	protected function OnCredentialsOK(&$iErrorCode)
@@ -297,7 +297,6 @@ class HybridAuthLoginExtension extends AbstractLoginFSMExtension implements iLog
 			$sAuthUser = Session::Get('auth_user');
 			if (!LoginWebPage::CheckUser($sAuthUser)) {
 				$iErrorCode = LoginWebPage::EXIT_CODE_WRONGCREDENTIALS;
-
 				return LoginWebPage::LOGIN_FSM_ERROR;
 			}
 			LoginWebPage::OnLoginSuccess($sAuthUser, 'external', Session::Get('login_mode'));
