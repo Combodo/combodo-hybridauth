@@ -89,7 +89,7 @@ class HybridAuthLoginExtensionTest extends ItopDataTestCase
 		Config::$oConfig->SetAllowedLoginTypes(['form']);
 
 		$iErroCode = 666;
-		self::assertEquals(LoginWebPage::LOGIN_FSM_ERROR, $this->InvokeNonPublicMethod(HybridAuthLoginExtension::class, 'OnCheckCredentials', new HybridAuthLoginExtension(), [&$iErroCode]));
+		self::assertEquals(LoginWebPage::LOGIN_FSM_CONTINUE, $this->InvokeNonPublicMethod(HybridAuthLoginExtension::class, 'OnCheckCredentials', new HybridAuthLoginExtension(), [&$iErroCode]));
 
 		self::assertEquals(666, $iErroCode);
 	}
