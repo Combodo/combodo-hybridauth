@@ -110,5 +110,12 @@ SetupWebPage::AddModule(
 				],
 			],
 		],
+		'settings_definitions' => [
+			'providers' => [
+				'sensitive' => true,
+				'type' => 'array',
+				'description' => 'Identity providers and their connection parameters, including the client secrets',
+			],
+		],
 	]
 );
